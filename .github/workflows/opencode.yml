@@ -1,0 +1,29 @@
+name: OpenCode Agent
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  opencode_task:
+    # 核心：只有当评论中包含 @opencode 时才触发
+    if: contains(github.event.comment.body, '@opencode')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run OpenCode Custom Task
+        uses: anomalyco/opencode/github@latest
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # 如果你用其他模型，可以配置 OPENAI_API_KEY 等
+        with:
+          # 关键修改：将你的评论内容（去掉 @opencode 部分）直接作为指令传给 AI
+          prompt: ${{ github.event.comment.body }}
