@@ -2,43 +2,32 @@ name: OpenCode Custom Agent
 on:
   issue_comment:
     types: [created]
+  issues:
+    types: [opened]
 
 jobs:
   opencode_run:
-    # 只有当评论中提到 @opencode 且评论者不是机器人时才触发
-    if: contains(github.event.comment.body, '@opencode') && github.event.comment.user.type != 'Bot'
+    if: contains(github.event.comment.body, '@opencode') || contains(github.event.issue.body, '@opencode')
     runs-on: ubuntu-latest
     
-    # 赋予权限：允许 AI 修改代码、提交 PR 和回复评论
+    # 必须包含 id-token: write
     permissions:
       contents: write
       issues: write
       pull-requests: write
+      id-token: write 
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # 获取完整历史以供 AI 分析代码上下文
+          fetch-depth: 0
 
       - name: Run OpenCode
         uses: anomalyco/opencode/github@latest
         env:
-          # 必须：这是你从 opencode.ai 获取的免费或付费 Token
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          # 可选：如果某些任务需要搜索网页，可以加这个
-          # TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
         with:
-          # 自动使用评论中的内容作为 AI 指令
-          prompt: ${{ github.event.comment.body }}
-          
-          # 指定你截图中选用的免费模型（如：Big Pickle 或 MiniMax）
-          # 提示：如果你想在提问时动态换模型，可以用 ${{ contains(...) }} 语法做更复杂的逻辑
-          model: "opencode/big-pickle" 
-          
-          # 开启此项可以让 AI 生成的 PR 包含详细的推理过程
-          share: true
-
-      - name: Success Feedback
-        if: success()
-        run: echo "OpenCode has processed the request."
+          # 这样写能确保 AI 看到 Issue 和评论的全部内容
+          prompt: "Context: ${{ github.event.issue.title }}\n${{ github.event.issue.body }}\nLatest Comment: ${{ github.event.comment.body }}"
+          model: "big-pickle"
