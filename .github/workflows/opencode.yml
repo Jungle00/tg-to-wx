@@ -30,4 +30,4 @@ jobs:
         with:
           # 这样写能确保 AI 看到 Issue 和评论的全部内容
           prompt: "Context: ${{ github.event.issue.title }}\n${{ github.event.issue.body }}\nLatest Comment: ${{ github.event.comment.body }}"
-          model: "big-pickle"
+          model: "opencode/minimax-m2.5-free"
