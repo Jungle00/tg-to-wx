@@ -1,13 +1,15 @@
-name: OpenCode Agent
+name: OpenCode Custom Agent
 on:
   issue_comment:
     types: [created]
 
 jobs:
-  opencode_task:
-    # 核心：只有当评论中包含 @opencode 时才触发
-    if: contains(github.event.comment.body, '@opencode')
+  opencode_run:
+    # 只有当评论中提到 @opencode 且评论者不是机器人时才触发
+    if: contains(github.event.comment.body, '@opencode') && github.event.comment.user.type != 'Bot'
     runs-on: ubuntu-latest
+    
+    # 赋予权限：允许 AI 修改代码、提交 PR 和回复评论
     permissions:
       contents: write
       issues: write
@@ -17,13 +19,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # 获取完整历史以供 AI 分析代码上下文
 
-      - name: Run OpenCode Custom Task
+      - name: Run OpenCode
         uses: anomalyco/opencode/github@latest
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          # 如果你用其他模型，可以配置 OPENAI_API_KEY 等
+          # 必须：这是你从 opencode.ai 获取的免费或付费 Token
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          # 可选：如果某些任务需要搜索网页，可以加这个
+          # TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
         with:
-          # 关键修改：将你的评论内容（去掉 @opencode 部分）直接作为指令传给 AI
+          # 自动使用评论中的内容作为 AI 指令
           prompt: ${{ github.event.comment.body }}
+          
+          # 指定你截图中选用的免费模型（如：Big Pickle 或 MiniMax）
+          # 提示：如果你想在提问时动态换模型，可以用 ${{ contains(...) }} 语法做更复杂的逻辑
+          model: "opencode/big-pickle" 
+          
+          # 开启此项可以让 AI 生成的 PR 包含详细的推理过程
+          share: true
+
+      - name: Success Feedback
+        if: success()
+        run: echo "OpenCode has processed the request."
