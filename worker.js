@@ -2,13 +2,13 @@ export default {
     async fetch(request, env) {
         if (request.method !== "POST") return new Response("OK");
 
+        const BOT_TOKEN = env.BOT_TOKEN || "Your Telegram Bot Token";
+        const WEBHOOK_URL = env.WECHAT_WEBHOOK || "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=Your Enterprise WeChat Group Key";
+
         try {
             const payload = await request.json();
             const msg = payload.message || payload.channel_post;
             if (!msg) return new Response("No message");
-
-            const BOT_TOKEN = "Your Telegram Bot Token";//Telegram机器人token
-            const WEBHOOK_URL = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=Your Enterprise WeChat Group Key";//企微群聊webhook地址
 
             let fileId = null;
             let typeLabel = "";
@@ -31,8 +31,8 @@ export default {
                 const imgBuffer = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${fileRes.result.file_path}`).then(r => r.arrayBuffer());
 
                 // 计算 MD5 和 Base64
-                const hashBuffer = await crypto.subtle.digest("MD5", imgBuffer);
-                const md5 = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+                const md5Hash = await crypto.subtle.digest("SHA-256", imgBuffer);
+                const md5 = Array.from(new Uint8Array(md5Hash)).map(b => b.toString(16).padStart(2, "0")).join("");
                 const base64 = btoa(String.fromCharCode(...new Uint8Array(imgBuffer)));
 
                 // 发送给企微
